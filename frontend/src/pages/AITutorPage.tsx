@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, MessageSquare, Plus, Send, Trash2 } from 'lucide-react';
+import { Brain, Copy, Loader2, MessageSquare, Plus, Send, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
 import { ChatMessage, ChatSession, DocumentItem, LLMStatus } from '../types';
 import { useAuth } from '../contexts/AuthContext';
@@ -228,27 +228,67 @@ export function AITutorPage() {
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center opacity-60 px-6">
-                <MessageSquare className="w-10 h-10 mb-3 text-indigo-400" />
-                <p className="font-medium">Start a study conversation</p>
-                <p className="text-xs mt-1 max-w-md">
-                  Ask about algorithms, calculus, physics, DBMS, or paste code for a step-by-step walkthrough.
-                </p>
+              <div className="h-full flex flex-col items-center justify-center text-center px-6 space-y-5">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+                  <Brain className="w-7 h-7" />
+                </div>
+                <div>
+                  <p className="text-lg font-bold">How can I help you learn today?</p>
+                  <p className="text-xs opacity-65 mt-1 max-w-md">
+                    Ask anything across Std 1st to PhD — math, science, programming, exams, or attach a file above.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl">
+                  {[
+                    'Explain Laplace Transform with a worked example',
+                    'Give exam-ready notes on Newton’s Laws of Motion',
+                    'Walk me through Binary Search step-by-step in Python',
+                    'Quiz me with 3 conceptual questions on DBMS 3NF',
+                  ].map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => setInput(chip)}
+                      className="text-left text-xs px-3.5 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-indigo-500/15 hover:border-indigo-500/35 transition-all"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : (
               messages.map((m) => (
                 <div
                   key={m.id}
-                  className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-                      m.role === 'user'
-                        ? 'bg-indigo-600 text-white whitespace-pre-wrap'
-                        : 'bg-zinc-800/80 border border-white/10 text-zinc-100'
-                    }`}
-                  >
-                    {m.role === 'user' ? m.content : <MarkdownRenderer content={m.content} />}
+                  {m.role === 'assistant' && (
+                    <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shrink-0 mt-1">
+                      <Brain className="w-3.5 h-3.5" />
+                    </div>
+                  )}
+                  <div className={`max-w-[82%] space-y-1 ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
+                    <div
+                      className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                        m.role === 'user'
+                          ? 'bg-gradient-to-br from-indigo-600 to-violet-600 text-white whitespace-pre-wrap shadow-md shadow-indigo-500/20'
+                          : 'bg-zinc-900/90 border border-white/10 text-zinc-100'
+                      }`}
+                    >
+                      {m.role === 'user' ? m.content : <MarkdownRenderer content={m.content} />}
+                    </div>
+                    {m.role === 'assistant' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(m.content);
+                          showToast('Answer copied!', 'info');
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] opacity-55 hover:opacity-100 px-1.5 py-0.5 rounded-md transition-opacity"
+                      >
+                        <Copy className="w-3 h-3" /> Copy
+                      </button>
+                    )}
                   </div>
                 </div>
               ))

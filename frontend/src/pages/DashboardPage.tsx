@@ -21,11 +21,13 @@ import {
 } from 'recharts';
 import { api } from '../services/api';
 import { AnalyticsDashboard, LLMStatus } from '../types';
+import { useAuth } from '../contexts/AuthContext';
 import { CardSkeleton } from '../components/Skeleton';
 import { LLMConfigBanner } from '../components/LLMConfigBanner';
 import { ExpansionDashboardWidgets } from '../components/ExpansionDashboardWidgets';
 
 export function DashboardPage() {
+  const { user } = useAuth();
   const [data, setData] = useState<AnalyticsDashboard | null>(null);
   const [llmStatus, setLlmStatus] = useState<LLMStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,31 +59,51 @@ export function DashboardPage() {
   }
 
   const stats = [
-    { label: 'Uploaded Documents', value: data?.documents_count ?? 0, icon: FileText, to: '/documents' },
-    { label: 'Quizzes Completed', value: data?.total_quizzes ?? 0, icon: HelpCircle, to: '/quiz' },
-    { label: 'Average Score', value: `${data?.average_score ?? 0}%`, icon: Sparkles, to: '/analytics' },
+    { label: 'Uploaded Documents', value: data?.documents_count ?? 0, icon: FileText, to: '/documents', color: 'text-sky-400 bg-sky-500/15 border-sky-500/25' },
+    { label: 'Quizzes Completed', value: data?.total_quizzes ?? 0, icon: HelpCircle, to: '/quiz', color: 'text-violet-400 bg-violet-500/15 border-violet-500/25' },
+    { label: 'Average Score', value: `${data?.average_score ?? 0}%`, icon: Sparkles, to: '/analytics', color: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/25' },
     {
       label: 'Study Tasks Done',
       value: `${data?.tasks_completed ?? 0}/${data?.tasks_total ?? 0}`,
       icon: CalendarCheck,
       to: '/planner',
+      color: 'text-amber-400 bg-amber-500/15 border-amber-500/25',
     },
   ];
 
   const quickActions = [
-    { label: 'Ask AI Tutor', desc: 'Get step-by-step explanations', to: '/tutor', icon: MessageSquare },
-    { label: 'Chat With PDF', desc: 'Query uploaded study materials', to: '/pdf-chat', icon: FileText },
-    { label: 'Generate Notes', desc: 'Summaries, formulas & revision', to: '/notes', icon: BookOpen },
-    { label: 'Review Flashcards', desc: 'Spaced repetition active recall', to: '/flashcards', icon: Layers },
+    { label: 'Ask AI Tutor', desc: 'Step-by-step explanations & code', to: '/tutor', icon: MessageSquare },
+    { label: 'Chat With PDF', desc: 'Cited RAG answers from your files', to: '/pdf-chat', icon: FileText },
+    { label: 'Generate Notes', desc: 'Structured notes, formulas & PDF', to: '/notes', icon: BookOpen },
+    { label: 'Review Flashcards', desc: 'SM-2 spaced repetition recall', to: '/flashcards', icon: Layers },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Learning Dashboard</h1>
-        <p className="text-sm opacity-70 mt-1">
-          Real-time overview of your documents, quizzes, and study progress.
-        </p>
+      {/* Hero Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-indigo-600/20 via-violet-600/10 to-fuchsia-600/10 p-6 sm:p-7">
+        <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
+        <div className="relative flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-indigo-200">
+              <Sparkles className="w-3 h-3" /> {user?.education_level || 'Undergraduate'} • AI-Powered Workspace
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Ready to learn, <span className="gradient-text">{user?.full_name?.split(' ')[0] || 'Scholar'}</span>?
+            </h1>
+            <p className="text-sm opacity-75 max-w-xl">
+              Your unified command center for AI tutoring, PDF intelligence, adaptive quizzes, and real-time ML progress tracking.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Link to="/tutor" className="glow-btn px-4 py-2.5 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2">
+              <MessageSquare className="w-4 h-4" /> Ask AI Tutor
+            </Link>
+            <Link to="/ai-tools" className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-sm font-medium inline-flex items-center gap-2 transition-colors">
+              <Sparkles className="w-4 h-4 text-indigo-300" /> AI Learning Tools
+            </Link>
+          </div>
+        </div>
       </div>
 
       <LLMConfigBanner status={llmStatus} />
@@ -92,11 +114,13 @@ export function DashboardPage() {
           <Link
             key={s.label}
             to={s.to}
-            className="rounded-2xl border border-white/10 bg-zinc-900/50 p-5 hover:border-indigo-500/30 transition-all group"
+            className="glass-card glass-card-hover rounded-2xl p-5 group"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium opacity-70">{s.label}</span>
-              <s.icon className="w-4 h-4 text-indigo-400" />
+              <span className={`w-8 h-8 rounded-xl border flex items-center justify-center ${s.color}`}>
+                <s.icon className="w-4 h-4" />
+              </span>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <span className="text-2xl font-bold">{s.value}</span>
