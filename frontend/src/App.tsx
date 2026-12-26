@@ -22,6 +22,10 @@ import { FlashcardsPage } from './pages/FlashcardsPage';
 import { StudyReportsPage } from './pages/StudyReportsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
+import { AILearningToolsPage } from './pages/AILearningToolsPage';
+import { StudyHubPage } from './pages/StudyHubPage';
+import { ProductivityPage } from './pages/ProductivityPage';
+import { MistakeRevisionPage } from './pages/MistakeRevisionPage';
 
 function ProtectedPage({ children }: { children: React.ReactNode }) {
   return (
@@ -56,6 +60,10 @@ export function App() {
               <Route path="/reports" element={<ProtectedPage><StudyReportsPage /></ProtectedPage>} />
               <Route path="/profile" element={<ProtectedPage><ProfilePage /></ProtectedPage>} />
               <Route path="/settings" element={<ProtectedPage><SettingsPage /></ProtectedPage>} />
+              <Route path="/ai-tools" element={<ProtectedPage><AILearningToolsPage /></ProtectedPage>} />
+              <Route path="/study-hub" element={<ProtectedPage><StudyHubPage /></ProtectedPage>} />
+              <Route path="/workspace" element={<ProtectedPage><ProductivityPage /></ProtectedPage>} />
+              <Route path="/quiz/mistakes" element={<ProtectedPage><MistakeRevisionPage /></ProtectedPage>} />
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

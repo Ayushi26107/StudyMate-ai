@@ -23,6 +23,7 @@ import { api } from '../services/api';
 import { AnalyticsDashboard, LLMStatus } from '../types';
 import { CardSkeleton } from '../components/Skeleton';
 import { LLMConfigBanner } from '../components/LLMConfigBanner';
+import { ExpansionDashboardWidgets } from '../components/ExpansionDashboardWidgets';
 
 export function DashboardPage() {
   const [data, setData] = useState<AnalyticsDashboard | null>(null);
@@ -184,6 +185,8 @@ export function DashboardPage() {
           </Link>
         </div>
       </div>
+
+      <ExpansionDashboardWidgets />
     </div>
   );
 }

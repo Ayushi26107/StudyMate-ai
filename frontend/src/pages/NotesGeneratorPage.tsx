@@ -258,7 +258,13 @@ export function NotesGeneratorPage() {
                     <Copy className="w-3.5 h-3.5" /> Copy
                   </button>
                   <button onClick={handleDownload} className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs flex items-center gap-1.5">
-                    <Download className="w-3.5 h-3.5" /> Download
+                    <Download className="w-3.5 h-3.5" /> MD
+                  </button>
+                  <button
+                    onClick={() => api.downloadBlob(`/ai-tools/notes/${selectedNote.id}/export-pdf`, `${selectedNote.topic}.pdf`)}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/35 text-emerald-200 hover:bg-emerald-600/30 text-xs flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" /> PDF
                   </button>
                   <button
                     onClick={handleSaveEdit}

@@ -5,11 +5,15 @@ import {
   BookOpen,
   Brain,
   Calendar,
+  Clock,
   FileText,
+  FolderKanban,
   FolderOpen,
+  GitBranch,
   HelpCircle,
   Layers,
   LayoutDashboard,
+  ListChecks,
   LogOut,
   Menu,
   MessageSquare,
@@ -34,6 +38,10 @@ const NAV_ITEMS = [
   { to: '/planner', label: 'Study Planner', icon: Calendar },
   { to: '/flashcards', label: 'Flashcards', icon: Layers },
   { to: '/reports', label: 'Study Reports', icon: Sparkles },
+  { to: '/ai-tools', label: 'AI Learning Tools', icon: GitBranch },
+  { to: '/study-hub', label: 'Study Hub', icon: Clock },
+  { to: '/quiz/mistakes', label: 'Mistake Revision', icon: ListChecks },
+  { to: '/workspace', label: 'Workspace', icon: FolderKanban },
 ];
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {

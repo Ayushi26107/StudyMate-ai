@@ -6,7 +6,20 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import analytics, auth, chat, documents, flashcards, notes, planner, quiz, reports
+from app.api import (
+    analytics,
+    auth,
+    chat,
+    documents,
+    expansion_ai,
+    expansion_productivity,
+    expansion_study,
+    flashcards,
+    notes,
+    planner,
+    quiz,
+    reports,
+)
 from app.core.config import get_settings
 from app.core.logging_config import setup_logging
 from app.core.rate_limit import RateLimitMiddleware
@@ -49,6 +62,9 @@ app.include_router(analytics.router, prefix="/api")
 app.include_router(planner.router, prefix="/api")
 app.include_router(flashcards.router, prefix="/api")
 app.include_router(reports.router, prefix="/api")
+app.include_router(expansion_ai.router, prefix="/api")
+app.include_router(expansion_study.router, prefix="/api")
+app.include_router(expansion_productivity.router, prefix="/api")
 
 
 @app.get("/health", tags=["System"])

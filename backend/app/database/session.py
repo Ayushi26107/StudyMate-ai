@@ -35,6 +35,7 @@ def get_db() -> Generator:
 def init_db() -> None:
     """Create all tables if they do not exist and ensure schema compatibility."""
     from app.models import models  # noqa: F401
+    from app.models import expansion_models  # noqa: F401
     Base.metadata.create_all(bind=engine)
     inspector = inspect(engine)
     if "users" in inspector.get_table_names():
