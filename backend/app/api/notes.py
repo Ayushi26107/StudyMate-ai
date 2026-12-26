@@ -52,11 +52,14 @@ async def generate_notes(
                 f"[Page {r.page_number}] {r.content}" for r in retrieved
             )
 
+    edu_level = getattr(current_user, "education_level", "Undergraduate") or "Undergraduate"
     system_prompt = (
-        "You are StudyMate AI, an expert academic note-taking assistant. "
-        f"Generate {payload.note_type} in {payload.language} with {payload.length} length. "
-        "Use clean Markdown headings, bullet points, bold key terms, and clear examples where appropriate. "
-        "Do not fabricate facts; if source material is provided, stay faithful to it."
+        "You are StudyMate AI, a world-class academic note-taking assistant (on par with ChatGPT and Gemini). "
+        f"Generate textbook-quality **{payload.note_type}** tailored for a **{edu_level}** student in **{payload.language}** with **{payload.length}** length.\n"
+        "- Use clean Markdown hierarchy (`##`, `###`), bold key terms, bullet points, comparison tables where useful, and worked examples.\n"
+        "- Format formulas cleanly in LaTeX (`$...$` inline, `$$...$$` display).\n"
+        "- Include a concise **Quick Revision Box** at the end with the top 3–5 takeaways or memory tips.\n"
+        "- Do not fabricate facts; if source material is provided, stay faithful to it."
     )
     user_prompt = f"Topic: {payload.topic}\nNote Format: {payload.note_type}\nLength: {payload.length}"
     if source_context:
@@ -65,8 +68,8 @@ async def generate_notes(
     try:
         content = await generate_chat_completion(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
-            temperature=0.35,
-            max_tokens=2200,
+            temperature=0.4,
+            max_tokens=3200,
         )
     except LLMNotConfiguredError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc

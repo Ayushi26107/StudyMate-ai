@@ -67,8 +67,8 @@ def get_llm_status() -> Dict[str, Any]:
 
 async def generate_chat_completion(
     messages: List[Dict[str, str]],
-    temperature: float = 0.4,
-    max_tokens: int = 1800,
+    temperature: float = 0.5,
+    max_tokens: int = 3072,
 ) -> str:
     """Call the configured LLM provider and return the assistant text response."""
     settings = get_settings()
@@ -168,6 +168,7 @@ async def _call_gemini(
         "contents": contents,
         "generationConfig": {
             "temperature": temperature,
+            "topP": 0.92,
             "maxOutputTokens": max_tokens,
         },
     }

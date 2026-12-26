@@ -58,10 +58,13 @@ async def generate_flashcards(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Note not found.")
         source_context += f"\n\nSaved Note ({note.title}):\n{note.content[:3000]}"
 
+    edu_level = getattr(current_user, "education_level", "Undergraduate") or "Undergraduate"
     system_prompt = (
-        "You are StudyMate AI, creating concise active-recall flashcards. "
-        f"Generate exactly {payload.count} flashcards in {payload.language}. "
-        'Return ONLY valid JSON as an array: [{"front": "Question or term", "back": "Concise accurate answer"}].'
+        "You are StudyMate AI, creating crisp, high-retention active-recall flashcards "
+        f"tailored for a **{edu_level}** student. Generate exactly {payload.count} flashcards in **{payload.language}**.\n"
+        "- `front`: A clear, specific question, term, or problem prompt.\n"
+        "- `back`: A concise, accurate answer + a 1-line example, formula, or memory cue where helpful.\n"
+        'Return ONLY valid JSON as an array: [{"front": "...", "back": "..."}].'
     )
     user_prompt = f"Topic: {payload.topic}\nCount: {payload.count}"
     if source_context.strip():
@@ -70,8 +73,8 @@ async def generate_flashcards(
     try:
         raw = await generate_chat_completion(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
-            temperature=0.35,
-            max_tokens=1800,
+            temperature=0.4,
+            max_tokens=2400,
         )
         parsed = extract_json_from_llm(raw)
         if not isinstance(parsed, list) or not parsed:

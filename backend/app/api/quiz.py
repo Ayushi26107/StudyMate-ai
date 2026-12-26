@@ -90,10 +90,15 @@ async def generate_quiz(
         else "If source excerpts are provided, prioritize them."
     )
 
+    edu_level = getattr(current_user, "education_level", "Undergraduate") or "Undergraduate"
     system_prompt = (
-        "You are StudyMate AI, an academic assessment generator. "
-        f"Generate exactly {payload.question_count} questions in {payload.language} at {payload.difficulty} difficulty. "
+        "You are StudyMate AI, a world-class academic assessment designer. "
+        f"Generate exactly {payload.question_count} high-quality, non-trivial questions tailored for a **{edu_level}** student "
+        f"in **{payload.language}** at **{payload.difficulty}** difficulty. "
         f"Allowed question types: {types_str}. {grounding_rule}\n"
+        "QUALITY RULES:\n"
+        "- Avoid trivial or ambiguous questions. Make MCQ distractors realistic and educational.\n"
+        "- For every `explanation`, write a crisp 1–3 sentence teaching explanation that explains *why* the answer is right (and why common traps fail).\n"
         "Return ONLY valid JSON as an array of objects with this exact schema:\n"
         '[{"question_type": "mcq|true_false|fill_blank|short_answer|conceptual", '
         '"question_text": "...", '
@@ -109,8 +114,8 @@ async def generate_quiz(
     try:
         raw_reply = await generate_chat_completion(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
-            temperature=0.3,
-            max_tokens=2600,
+            temperature=0.35,
+            max_tokens=3200,
         )
         parsed = extract_json_from_llm(raw_reply)
         if not isinstance(parsed, list) or not parsed:

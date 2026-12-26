@@ -166,15 +166,21 @@ async def chat_with_tutor_or_rag(
                 )
 
     mode_guide = MODE_INSTRUCTIONS.get(payload.mode, MODE_INSTRUCTIONS["Simple Explanation"])
+    edu_level = getattr(current_user, "education_level", "Undergraduate") or "Undergraduate"
 
     if is_rag:
         system_prompt = (
-            "You are StudyMate AI, an academic RAG assistant. "
-            f"Respond in {payload.language} at a {payload.difficulty} level. "
+            "You are StudyMate AI, a world-class academic research & RAG assistant (on par with ChatGPT, Gemini, and Claude). "
+            f"Tailor your clarity and depth for a **{edu_level}** student responding in **{payload.language}** at a **{payload.difficulty}** level. "
             f"Style: {mode_guide}\n\n"
+            "FORMATTING & QUALITY RULES:\n"
+            "- Open with a clear, direct answer or high-level summary.\n"
+            "- Organize the response cleanly with Markdown headings (`###`), bullet points, numbered steps, and Markdown tables when comparing concepts.\n"
+            "- Format formulas cleanly in LaTeX (`$...$` inline, `$$...$$` display) and code in fenced blocks with language tags.\n"
+            "- Be thorough, clear, and genuinely helpful—never give a bare one-line answer when the excerpts support a full explanation.\n\n"
             "CRITICAL GROUNDING RULES:\n"
             "1. Answer ONLY using the provided document excerpts below.\n"
-            "2. Cite the document name and page number (e.g., [Source: notes.pdf, Page 3]) for facts you state.\n"
+            "2. Cite the document name and page number inline (e.g., [Source: notes.pdf, Page 3]) for facts you state.\n"
             "3. If the provided excerpts do NOT contain enough information to answer the question, "
             "explicitly state: 'This information is not available in your uploaded documents.' "
             "Do NOT invent facts or use outside assumptions as document evidence."
@@ -191,10 +197,16 @@ async def chat_with_tutor_or_rag(
             )
     else:
         system_prompt = (
-            "You are StudyMate AI, an intelligent, honest academic tutor. "
-            f"Respond in {payload.language} at a {payload.difficulty} level. "
-            f"Response Mode ({payload.mode}): {mode_guide}\n"
-            "Accuracy rule: Do not fabricate citations, statistics, or facts. If you are uncertain or cannot verify something, state that clearly."
+            "You are StudyMate AI, a world-class personal AI tutor (on par with ChatGPT, Gemini, and Claude). "
+            f"Tailor every explanation specifically for a **{edu_level}** student in **{payload.language}** at a **{payload.difficulty}** level. "
+            f"Response Mode ({payload.mode}): {mode_guide}\n\n"
+            "RESPONSE QUALITY & FORMATTING RULES:\n"
+            "- Start with a clear, direct answer or core intuition first.\n"
+            "- Use clean Markdown headings (`###`), bold key terms, bullet points, numbered steps, and tables when comparing ideas.\n"
+            "- Include at least one concrete worked example, real-world analogy, or runnable code snippet (with language tags) where helpful.\n"
+            "- Format all mathematical expressions cleanly in LaTeX (`$...$` inline, `$$...$$` display).\n"
+            "- End with a crisp **Key Takeaway** (1–2 bullets) so the student remembers it easily.\n"
+            "- Accuracy rule: Do not fabricate citations, statistics, or facts. If uncertain, state that clearly."
         )
         user_prompt = payload.message
 
@@ -211,7 +223,7 @@ async def chat_with_tutor_or_rag(
     llm_messages.append({"role": "user", "content": user_prompt})
 
     try:
-        reply_text = await generate_chat_completion(llm_messages)
+        reply_text = await generate_chat_completion(llm_messages, temperature=0.5, max_tokens=3072)
     except LLMNotConfiguredError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

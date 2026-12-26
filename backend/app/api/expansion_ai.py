@@ -164,8 +164,8 @@ async def generate_important_questions(
     try:
         text = await generate_chat_completion(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
-            temperature=0.35,
-            max_tokens=2000,
+            temperature=0.4,
+            max_tokens=3072,
         )
     except LLMNotConfiguredError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
@@ -206,8 +206,8 @@ async def generate_revision_sheet(
     try:
         text = await generate_chat_completion(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
-            temperature=0.35,
-            max_tokens=1800,
+            temperature=0.4,
+            max_tokens=2800,
         )
     except LLMNotConfiguredError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
@@ -249,8 +249,8 @@ async def generate_chapter_summary(
     try:
         text = await generate_chat_completion(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
-            temperature=0.3,
-            max_tokens=2000,
+            temperature=0.35,
+            max_tokens=3072,
         )
     except LLMNotConfiguredError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
@@ -290,8 +290,8 @@ async def generate_chapter_notes(
     try:
         text = await generate_chat_completion(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
-            temperature=0.3,
-            max_tokens=2200,
+            temperature=0.35,
+            max_tokens=3200,
         )
     except LLMNotConfiguredError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
