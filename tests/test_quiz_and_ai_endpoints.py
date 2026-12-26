@@ -97,4 +97,4 @@ def test_gemini_503_retries_and_falls_back():
             )
         )
     assert res == "Fallback worked!"
-    assert any("gemini-flash-lite-latest" in u for u in calls)
+    assert any("gemini-3-flash-preview" in u for u in calls)

@@ -34,7 +34,7 @@ PROVIDER_DEFAULTS = {
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta",
-        "model": "gemini-flash-lite-latest",
+        "model": "gemini-3-flash-preview",
     },
     "ollama": {
         "base_url": "http://localhost:11434/v1",
@@ -67,8 +67,8 @@ def get_llm_status() -> Dict[str, Any]:
 
 async def generate_chat_completion(
     messages: List[Dict[str, str]],
-    temperature: float = 0.5,
-    max_tokens: int = 3072,
+    temperature: float = 0.55,
+    max_tokens: int = 4096,
 ) -> str:
     """Call the configured LLM provider and return the assistant text response."""
     settings = get_settings()
@@ -102,10 +102,9 @@ async def generate_chat_completion(
 
 TRANSIENT_STATUS_CODES = {429, 500, 502, 503, 504}
 GEMINI_FALLBACK_MODELS = [
-    "gemini-flash-lite-latest",
     "gemini-3-flash-preview",
     "gemini-3.1-flash-lite-preview",
-    "gemini-flash-latest",
+    "gemini-flash-lite-latest",
 ]
 
 
@@ -175,7 +174,11 @@ async def _call_gemini(
     if system_parts:
         payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(system_parts)}]}
 
-    candidate_models = list(dict.fromkeys([model, *GEMINI_FALLBACK_MODELS]))
+    # Prefer strongest reliable reasoning model first even if env still specifies the lite alias
+    if model in ("gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-3.8-flash"):
+        candidate_models = list(dict.fromkeys([*GEMINI_FALLBACK_MODELS, model]))
+    else:
+        candidate_models = list(dict.fromkeys([model, *GEMINI_FALLBACK_MODELS]))
     last_status = 503
     last_detail = "Service temporarily unavailable."
 
