@@ -57,6 +57,7 @@ async def generate_notes(
         "You are StudyMate AI, a world-class academic note-taking assistant (on par with ChatGPT and Gemini). "
         f"Generate textbook-quality **{payload.note_type}** tailored for a **{edu_level}** student in **{payload.language}** with **{payload.length}** length.\n"
         "- Use clean Markdown hierarchy (`##`, `###`), bold key terms, bullet points, comparison tables where useful, and worked examples.\n"
+        "- Use PURE Markdown only (NEVER output raw HTML tags like `<h4>`, `<strong>`, `<br>`, etc.).\n"
         "- Format formulas cleanly in LaTeX (`$...$` inline, `$$...$$` display).\n"
         "- Include a concise **Quick Revision Box** at the end with the top 3–5 takeaways or memory tips.\n"
         "- Do not fabricate facts; if source material is provided, stay faithful to it."

@@ -5,6 +5,7 @@ import { DocumentItem, LLMStatus, NoteItem } from '../types';
 import { useToast } from '../contexts/ToastContext';
 import { LLMConfigBanner } from '../components/LLMConfigBanner';
 import { InlineFileUpload } from '../components/InlineFileUpload';
+import { MarkdownRenderer } from '../components/MarkdownRenderer';
 
 const NOTE_TYPES = [
   'Short Notes',
@@ -33,6 +34,7 @@ export function NotesGeneratorPage() {
   const [language, setLanguage] = useState('English');
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [viewMode, setViewMode] = useState<'preview' | 'edit'>('preview');
 
   useEffect(() => {
     Promise.all([
@@ -248,12 +250,32 @@ export function NotesGeneratorPage() {
           )}
         </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-zinc-900/50 p-5 flex flex-col">
+        <div className="lg:col-span-2 glass-card rounded-2xl p-5 flex flex-col">
           {selectedNote ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/10">
                 <h2 className="font-semibold text-base">{selectedNote.title}</h2>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex rounded-lg border border-white/10 bg-zinc-950 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('preview')}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                        viewMode === 'preview' ? 'bg-indigo-600 text-white' : 'opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('edit')}
+                      className={`px-2.5 py-1 rounded-md font-medium transition-colors ${
+                        viewMode === 'edit' ? 'bg-indigo-600 text-white' : 'opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      Edit
+                    </button>
+                  </div>
                   <button onClick={handleCopy} className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs flex items-center gap-1.5">
                     <Copy className="w-3.5 h-3.5" /> Copy
                   </button>
@@ -266,21 +288,29 @@ export function NotesGeneratorPage() {
                   >
                     <Download className="w-3.5 h-3.5" /> PDF
                   </button>
-                  <button
-                    onClick={handleSaveEdit}
-                    disabled={saving}
-                    className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs flex items-center gap-1.5"
-                  >
-                    <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save'}
-                  </button>
+                  {viewMode === 'edit' && (
+                    <button
+                      onClick={handleSaveEdit}
+                      disabled={saving}
+                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs flex items-center gap-1.5"
+                    >
+                      <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save'}
+                    </button>
+                  )}
                 </div>
               </div>
-              <textarea
-                value={editContent}
-                onChange={(e) => setEditContent(e.target.value)}
-                rows={18}
-                className="w-full flex-1 rounded-xl bg-zinc-950 border border-white/10 p-4 text-sm font-mono leading-relaxed focus:outline-none focus:border-indigo-500"
-              />
+              {viewMode === 'preview' ? (
+                <div className="flex-1 rounded-xl bg-zinc-950/70 border border-white/10 p-5 overflow-y-auto max-h-[560px]">
+                  <MarkdownRenderer content={editContent} />
+                </div>
+              ) : (
+                <textarea
+                  value={editContent}
+                  onChange={(e) => setEditContent(e.target.value)}
+                  rows={18}
+                  className="w-full flex-1 rounded-xl bg-zinc-950 border border-white/10 p-4 text-sm font-mono leading-relaxed focus:outline-none focus:border-indigo-500"
+                />
+              )}
             </>
           ) : (
             <div className="py-20 text-center opacity-60">
