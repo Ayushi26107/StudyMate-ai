@@ -2,12 +2,18 @@ export interface User {
   id: number;
   full_name: string;
   email: string;
+  role?: 'admin' | 'user';
+  auth_provider?: 'local' | 'google';
+  avatar_url?: string | null;
   preferred_language: string;
   difficulty_level: string;
   education_level?: string;
   study_goal: string;
   daily_study_minutes: number;
   is_active: boolean;
+  last_login_at?: string | null;
+  login_count?: number;
+  privacy_accepted_at?: string | null;
   created_at: string;
 }
 
@@ -21,6 +27,8 @@ export interface DocumentItem {
   id: number;
   original_filename: string;
   file_type: string;
+  mime_type?: string;
+  is_multimodal?: boolean;
   file_size: number;
   page_count: number;
   chunk_count: number;
@@ -36,6 +44,11 @@ export interface SourceCitation {
   score: number;
 }
 
+export interface WebSource {
+  url: string;
+  title?: string;
+}
+
 export interface ChatMessage {
   id: number;
   session_id: number;
@@ -45,6 +58,9 @@ export interface ChatMessage {
   language?: string | null;
   difficulty?: string | null;
   sources_json?: SourceCitation[] | null;
+  web_sources?: WebSource[] | null;
+  follow_ups?: string[] | null;
+  thinking_level?: string | null;
   created_at: string;
 }
 
@@ -58,12 +74,43 @@ export interface ChatSession {
   messages: ChatMessage[];
 }
 
+export interface AvailableModelOption {
+  id: string;
+  label: string;
+  description: string;
+}
+
 export interface LLMStatus {
   configured: boolean;
   provider: string;
   model: string;
+  available_models?: AvailableModelOption[];
   requires_api_key: boolean;
   setup_hint?: string | null;
+}
+
+export interface StudioFlashcard {
+  front: string;
+  back: string;
+  page_ref?: string;
+}
+
+export interface StudioMcq {
+  question: string;
+  options: string[];
+  correct_answer: string;
+  explanation: string;
+  page_ref?: string;
+  difficulty?: string;
+}
+
+export interface StudioQuizPack {
+  mode: 'quiz_flashcards';
+  title: string;
+  model: string;
+  sources_json?: SourceCitation[];
+  flashcards: StudioFlashcard[];
+  mcqs: StudioMcq[];
 }
 
 export interface NoteItem {

@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ToastProvider } from './contexts/ToastContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -8,9 +8,12 @@ import { DashboardLayout } from './layouts/DashboardLayout';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { PrivacyPage } from './pages/PrivacyPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AITutorPage } from './pages/AITutorPage';
 import { PDFChatPage } from './pages/PDFChatPage';
+import { StudyStudioPage } from './pages/StudyStudioPage';
 import { DocumentLibraryPage } from './pages/DocumentLibraryPage';
 import { NotesGeneratorPage } from './pages/NotesGeneratorPage';
 import { QuizGeneratorPage } from './pages/QuizGeneratorPage';
@@ -35,6 +38,19 @@ function ProtectedPage({ children }: { children: React.ReactNode }) {
   );
 }
 
+function AdminRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (user) {
+    return (
+      <DashboardLayout>
+        <AdminDashboardPage />
+      </DashboardLayout>
+    );
+  }
+  return <AdminDashboardPage />;
+}
+
 export function App() {
   return (
     <ThemeProvider>
@@ -45,8 +61,11 @@ export function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/admin" element={<AdminRoute />} />
 
               <Route path="/dashboard" element={<ProtectedPage><DashboardPage /></ProtectedPage>} />
+              <Route path="/studio" element={<ProtectedPage><StudyStudioPage /></ProtectedPage>} />
               <Route path="/tutor" element={<ProtectedPage><AITutorPage /></ProtectedPage>} />
               <Route path="/pdf-chat" element={<ProtectedPage><PDFChatPage /></ProtectedPage>} />
               <Route path="/documents" element={<ProtectedPage><DocumentLibraryPage /></ProtectedPage>} />

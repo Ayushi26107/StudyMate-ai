@@ -1,56 +1,53 @@
 # API Documentation — StudyMate AI
 
-Base URL: `/api` (Interactive Swagger UI available at `/docs`).
-All protected endpoints require `Authorization: Bearer <jwt_token>`.
+Base URL: `/api`
+Protected endpoints require `Authorization: Bearer <jwt_token>`.
+Admin endpoints additionally require `role === 'admin'` verified server-side.
 
-## Authentication (`/api/auth`)
-- `POST /api/auth/register` — Register user (`201 Created` / `409 Conflict`)
-- `POST /api/auth/login` — Login and receive JWT (`200 OK` / `401 Unauthorized`)
-- `GET /api/auth/me` — Get current user profile (`200 OK`)
-- `PUT /api/auth/me` — Update profile & preferences (`200 OK`)
-- `POST /api/auth/change-password` — Change password (`200 OK` / `400 Bad Request`)
+## Health
+- `GET /health` & `GET /api/health` — Server health and active LLM model status
 
-## Documents & RAG (`/api/documents`)
-- `POST /api/documents/upload` — Upload PDF/DOCX/TXT (`201 Created` / `400` / `413` / `422`)
-- `GET /api/documents` — List user's documents (`200 OK`)
-- `GET /api/documents/{document_id}` — Get document & chunks (`200 OK` / `404`)
-- `DELETE /api/documents/{document_id}` — Delete document (`200 OK` / `404`)
+## Authentication & Privacy (`/api/auth`)
+- `POST /api/auth/register` — Create student account (`role: 'user'` enforced server-side)
+- `POST /api/auth/login` — Authenticate and receive JWT (`403` if suspended)
+- `POST /api/auth/logout` — Record sign-out event
+- `GET /api/auth/me` — Fetch current user profile
+- `PUT /api/auth/me` — Update preferences & study goals
+- `POST /api/auth/change-password` — Update password (verifies current password via bcrypt)
+- `DELETE /api/auth/me` — Permanently delete account, uploaded files, and all user-owned data
 
-## AI Tutor & RAG Chat (`/api/chat`)
-- `GET /api/chat/status` — Check LLM provider configuration (`200 OK`)
-- `POST /api/chat` — Send Tutor or RAG chat message (`200 OK` / `503` if LLM unconfigured)
-- `GET /api/chat/history` — List chat sessions (`200 OK`)
-- `DELETE /api/chat/sessions/{session_id}` — Delete chat session (`200 OK`)
+## Admin Console (`/api/admin`)
+- `GET /api/admin/status` — Public bootstrap status (`admin_claimed`, `admin_email`, `env_passcode_configured`)
+- `POST /api/admin/claim` — One-time admin account setup (`409` once claimed)
+- `POST /api/admin/passcode-login` — Optional login when `ADMIN_PASSCODE` env var is set
+- `GET /api/admin/overview` *(Admin)* — Real KPIs, 7-day registrations series, workspace totals, and audit log
+- `GET /api/admin/users?q=` *(Admin)* — Searchable list of registered accounts with resource counts (never exposes password hashes)
+- `GET /api/admin/users/:userId` *(Admin)* — User metadata, resource counts, and recent events (never exposes private document/chat content)
+- `PATCH /api/admin/users/:userId/status` *(Admin)* — Suspend or reactivate a non-admin account
 
-## AI Notes (`/api/notes`)
-- `POST /api/notes/generate` — Generate AI notes (`201 Created` / `503`)
-- `GET /api/notes` — List saved notes (`200 OK`)
-- `PUT /api/notes/{note_id}` — Update note (`200 OK`)
-- `DELETE /api/notes/{note_id}` — Delete note (`200 OK`)
+## Documents & Multimodal RAG (`/api/documents`)
+- `POST /api/documents/upload` — Upload PDF, DOCX, DOC, TXT, MD, CSV, PNG, JPG, JPEG, or WEBP
+- `GET /api/documents` — List authenticated user's documents
+- `GET /api/documents/:documentId` — Get document metadata and chunks
+- `GET /api/documents/:documentId/raw` — Stream raw file preview (private per-user)
+- `DELETE /api/documents/:documentId` — Delete document, chunks, and disk blob
 
-## AI Quiz (`/api/quiz`)
-- `POST /api/quiz/generate` — Generate quiz (`201 Created` / `503`)
-- `GET /api/quiz/{quiz_id}` — Get quiz questions (`200 OK`)
-- `POST /api/quiz/submit` — Submit answers & grade (`201 Created`)
-- `GET /api/quiz/history` — List quiz attempts (`200 OK`)
-- `GET /api/quiz/attempts/{attempt_id}` — Get attempt details (`200 OK`)
+## Study Studio (`/api/studio`)
+- `POST /api/studio/generate` — Run Deep Notes, Feynman Explain, Quiz & Flashcards (structured JSON), or Step-by-Step Solver on uploaded multimodal files
 
-## ML Analytics (`/api/analytics`)
-- `GET /api/analytics/dashboard` — Full analytics + Scikit-learn predictions (`200 OK`)
-- `GET /api/analytics/recommendations` — Weak topics & revision recommendations (`200 OK`)
+## AI Tutor, RAG Chat & Search
+- `GET /api/chat/status` — Active LLM configuration and available models
+- `POST /api/chat` — Send Tutor or RAG chat message (supports multimodal attachments & model selection)
+- `POST /api/chat/stream` — Server-Sent Events streaming chat completion
+- `GET /api/chat/history` — List user's saved chat sessions
+- `PATCH /api/chat/sessions/:sessionId` — Rename a chat session
+- `DELETE /api/chat/sessions/:sessionId` — Delete a chat session
+- `GET /api/search?q=` — Global search across user's documents, chats, notes, and flashcards
 
-## Study Planner (`/api/planner`)
-- `POST /api/planner/subjects` / `GET /api/planner/subjects`
-- `POST /api/planner/tasks` / `GET /api/planner/tasks` / `PATCH /api/planner/tasks/{task_id}` / `DELETE /api/planner/tasks/{task_id}`
-- `POST /api/planner/generate` — Generate deadline-aware study plan (`201 Created`)
-
-## Flashcards (`/api/flashcards`)
-- `POST /api/flashcards/generate` — Generate flashcards (`201 Created` / `503`)
-- `GET /api/flashcards` — List flashcards (`200 OK`)
-- `POST /api/flashcards/{card_id}/review` — SM-2 spaced repetition review (`200 OK`)
-- `DELETE /api/flashcards/{card_id}` — Delete flashcard (`200 OK`)
-
-## Study Reports (`/api/reports`)
-- `POST /api/reports/generate` — Generate PDF report (`201 Created`)
-- `GET /api/reports` — List reports (`200 OK`)
-- `GET /api/reports/{report_id}/download` — Download PDF (`200 OK`)
+## Notes, Quizzes, Flashcards, Planner & Exports
+- `POST /api/notes/generate`, `GET /api/notes`, `PUT /api/notes/:id`, `DELETE /api/notes/:id`
+- `POST /api/quiz/generate`, `GET /api/quiz/:id`, `POST /api/quiz/submit`, `GET /api/quiz/history`
+- `POST /api/flashcards/generate`, `GET /api/flashcards`, `POST /api/flashcards/:id/review`, `DELETE /api/flashcards/:id`
+- `GET /api/analytics/dashboard`, `GET /api/analytics/recommendations`
+- `GET /api/planner/*`, `GET /api/reports/*`, `GET /api/workspace/*`
+- Export endpoints support **PDF**, **DOCX**, and **TXT** downloads

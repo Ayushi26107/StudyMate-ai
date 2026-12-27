@@ -15,6 +15,7 @@ const NOTE_TYPES = [
   'Key Points',
   'Revision Notes',
   'Formula Sheet',
+  'Question Bank',
   'Exam-Oriented Answers',
 ];
 
@@ -281,6 +282,30 @@ export function NotesGeneratorPage() {
                   </button>
                   <button onClick={handleDownload} className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs flex items-center gap-1.5">
                     <Download className="w-3.5 h-3.5" /> MD
+                  </button>
+                  <button
+                    onClick={() =>
+                      api.postDownloadBlob(
+                        '/studio/export-txt',
+                        { title: selectedNote.title, content: editContent },
+                        `${selectedNote.topic.replace(/\s+/g, '_')}.txt`
+                      )
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" /> TXT
+                  </button>
+                  <button
+                    onClick={() =>
+                      api.postDownloadBlob(
+                        '/studio/export-docx',
+                        { title: selectedNote.title, content: editContent },
+                        `${selectedNote.topic.replace(/\s+/g, '_')}.docx`
+                      )
+                    }
+                    className="px-3 py-1.5 rounded-lg bg-sky-600/20 border border-sky-500/35 text-sky-200 hover:bg-sky-600/30 text-xs flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" /> DOCX
                   </button>
                   <button
                     onClick={() => api.downloadBlob(`/ai-tools/notes/${selectedNote.id}/export-pdf`, `${selectedNote.topic}.pdf`)}

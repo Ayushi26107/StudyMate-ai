@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowUpRight,
   BookOpen,
   CalendarCheck,
+  Columns2,
   FileText,
   HelpCircle,
   Layers,
+  Loader2,
   MessageSquare,
   Sparkles,
+  UploadCloud,
 } from 'lucide-react';
 import {
   Area,
@@ -20,29 +23,80 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../services/api';
-import { AnalyticsDashboard, LLMStatus } from '../types';
+import { AnalyticsDashboard, ChatSession, DocumentItem, LLMStatus } from '../types';
 import { useAuth } from '../contexts/AuthContext';
+import { useTheme } from '../contexts/ThemeContext';
+import { useToast } from '../contexts/ToastContext';
 import { CardSkeleton } from '../components/Skeleton';
 import { LLMConfigBanner } from '../components/LLMConfigBanner';
 import { ExpansionDashboardWidgets } from '../components/ExpansionDashboardWidgets';
 
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+const ACCENT_HEX: Record<string, string> = {
+  indigo: '#6366f1',
+  ocean: '#0284c7',
+  emerald: '#059669',
+  rose: '#e11d48',
+  amber: '#d97706',
+};
+
 export function DashboardPage() {
   const { user } = useAuth();
+  const { theme, accent } = useTheme();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
+  const isLight = theme === 'light';
+  const chartAccent = ACCENT_HEX[accent] || '#6366f1';
+
   const [data, setData] = useState<AnalyticsDashboard | null>(null);
   const [llmStatus, setLlmStatus] = useState<LLMStatus | null>(null);
+  const [recentDocs, setRecentDocs] = useState<DocumentItem[]>([]);
+  const [recentChats, setRecentChats] = useState<ChatSession[]>([]);
   const [loading, setLoading] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     Promise.all([
       api.get<AnalyticsDashboard>('/analytics/dashboard'),
       api.get<LLMStatus>('/chat/status'),
+      api.get<DocumentItem[]>('/documents').catch(() => []),
+      api.get<ChatSession[]>('/chat/history').catch(() => []),
     ])
-      .then(([analyticsRes, statusRes]) => {
+      .then(([analyticsRes, statusRes, docsRes, chatsRes]) => {
         setData(analyticsRes);
         setLlmStatus(statusRes);
+        setRecentDocs(docsRes.slice(0, 4));
+        setRecentChats(chatsRes.slice(0, 4));
       })
       .finally(() => setLoading(false));
   }, []);
+
+  const handleQuickUpload = async (fileList: FileList | null) => {
+    const file = fileList?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const doc = await api.post<DocumentItem>('/documents/upload', fd);
+      setRecentDocs((prev) => [doc, ...prev].slice(0, 4));
+      showToast(`Uploaded "${doc.original_filename}" — opening Study Studio!`, 'success');
+      navigate('/studio');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Upload failed.', 'error');
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   if (loading) {
     return (
@@ -59,48 +113,55 @@ export function DashboardPage() {
   }
 
   const stats = [
-    { label: 'Uploaded Documents', value: data?.documents_count ?? 0, icon: FileText, to: '/documents', color: 'text-sky-400 bg-sky-500/15 border-sky-500/25' },
-    { label: 'Quizzes Completed', value: data?.total_quizzes ?? 0, icon: HelpCircle, to: '/quiz', color: 'text-violet-400 bg-violet-500/15 border-violet-500/25' },
-    { label: 'Average Score', value: `${data?.average_score ?? 0}%`, icon: Sparkles, to: '/analytics', color: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/25' },
+    { label: 'Uploaded Documents', value: data?.documents_count ?? 0, icon: FileText, to: '/documents' },
+    { label: 'Quizzes Completed', value: data?.total_quizzes ?? 0, icon: HelpCircle, to: '/quiz' },
+    { label: 'Average Score', value: `${data?.average_score ?? 0}%`, icon: Sparkles, to: '/analytics' },
     {
       label: 'Study Tasks Done',
       value: `${data?.tasks_completed ?? 0}/${data?.tasks_total ?? 0}`,
       icon: CalendarCheck,
       to: '/planner',
-      color: 'text-amber-400 bg-amber-500/15 border-amber-500/25',
     },
   ];
 
   const quickActions = [
-    { label: 'Ask AI Tutor', desc: 'Step-by-step explanations & code', to: '/tutor', icon: MessageSquare },
-    { label: 'Chat With PDF', desc: 'Cited RAG answers from your files', to: '/pdf-chat', icon: FileText },
-    { label: 'Generate Notes', desc: 'Structured notes, formulas & PDF', to: '/notes', icon: BookOpen },
-    { label: 'Review Flashcards', desc: 'SM-2 spaced repetition recall', to: '/flashcards', icon: Layers },
+    { label: 'AI Chat & Web Research', desc: 'Conversations, coding & citations', to: '/tutor', icon: MessageSquare },
+    { label: 'Study Studio', desc: 'Split-screen PDF & image analysis', to: '/studio', icon: Columns2 },
+    { label: 'PDF Summarizer', desc: 'Cited RAG Q&A from your files', to: '/pdf-chat', icon: FileText },
+    { label: 'Notes Generator', desc: 'PDF, DOCX & TXT study guides', to: '/notes', icon: BookOpen },
+    { label: 'Quiz Generator', desc: 'Adaptive MCQs & instant grading', to: '/quiz', icon: HelpCircle },
+    { label: 'Flashcards', desc: 'SM-2 spaced repetition recall', to: '/flashcards', icon: Layers },
   ];
 
   return (
     <div className="space-y-6">
       {/* Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-indigo-600/20 via-violet-600/10 to-fuchsia-600/10 p-6 sm:p-7">
-        <div className="absolute -top-16 -right-16 w-64 h-64 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
+      <div className="accent-surface relative overflow-hidden rounded-2xl p-6 sm:p-7">
         <div className="relative flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-medium text-indigo-200">
-              <Sparkles className="w-3 h-3" /> {user?.education_level || 'Undergraduate'} • AI-Powered Workspace
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Ready to learn, <span className="gradient-text">{user?.full_name?.split(' ')[0] || 'Scholar'}</span>?
+            <p className="text-xs font-medium opacity-75">
+              <span>{user?.education_level || 'Undergraduate'}</span>
+              <span className="mx-1.5" aria-hidden="true">·</span>
+              <span>{user?.preferred_language || 'English'}</span>
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+              {getGreeting()}, <span className="gradient-text">{user?.full_name?.split(' ')[0] || 'Scholar'}</span>
             </h1>
-            <p className="text-sm opacity-75 max-w-xl">
-              Your unified command center for AI tutoring, PDF intelligence, adaptive quizzes, and real-time ML progress tracking.
+            <p className={`text-sm max-w-xl ${isLight ? 'text-slate-600' : 'opacity-75'}`}>
+              Your smart workspace for AI conversations, multimodal document analysis, web research, quizzes, and progress analytics.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
-            <Link to="/tutor" className="glow-btn px-4 py-2.5 rounded-xl text-white text-sm font-semibold inline-flex items-center gap-2">
-              <MessageSquare className="w-4 h-4" /> Ask AI Tutor
+            <Link to="/tutor" className="glow-btn px-4 py-2 rounded-lg text-sm font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0">
+              <MessageSquare className="w-4 h-4" /> Start AI Chat
             </Link>
-            <Link to="/ai-tools" className="px-4 py-2.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-sm font-medium inline-flex items-center gap-2 transition-colors">
-              <Sparkles className="w-4 h-4 text-indigo-300" /> AI Learning Tools
+            <Link
+              to="/studio"
+              className={`px-4 py-2 rounded-lg border text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                isLight ? 'bg-white/85 border-slate-300 hover:bg-white' : 'bg-white/5 border-white/15 hover:bg-white/10'
+              }`}
+            >
+              <Columns2 className="w-4 h-4" /> Study Studio
             </Link>
           </div>
         </div>
@@ -111,47 +172,143 @@ export function DashboardPage() {
       {/* Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((s) => (
-          <Link
-            key={s.label}
-            to={s.to}
-            className="glass-card glass-card-hover rounded-2xl p-5 group"
-          >
+          <Link key={s.label} to={s.to} className="glass-card glass-card-hover rounded-2xl p-5 group">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium opacity-70">{s.label}</span>
-              <span className={`w-8 h-8 rounded-xl border flex items-center justify-center ${s.color}`}>
-                <s.icon className="w-4 h-4" />
-              </span>
+              <s.icon className="w-4 h-4 opacity-70" style={{ color: 'var(--accent-text)' }} />
             </div>
             <div className="mt-3 flex items-baseline justify-between">
-              <span className="text-2xl font-bold">{s.value}</span>
-              <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 text-indigo-400 transition-opacity" />
+              <span className="font-display text-2xl font-bold tabular-nums">{s.value}</span>
+              <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: 'var(--accent-text)' }} />
             </div>
           </Link>
         ))}
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 6 Quick Access Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {quickActions.map((qa) => (
           <Link
             key={qa.to}
             to={qa.to}
-            className="rounded-2xl border border-white/10 bg-gradient-to-br from-indigo-500/10 to-violet-500/5 p-4 hover:border-indigo-500/40 transition-all flex items-start gap-3"
+            className="glass-card glass-card-hover rounded-2xl p-4 flex items-start gap-3.5 group"
           >
-            <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400">
+            <div className="accent-badge p-2.5 rounded-xl shrink-0">
               <qa.icon className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-sm font-semibold">{qa.label}</h3>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">{qa.label}</h3>
+                <ArrowUpRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+              </div>
               <p className="text-xs opacity-70 mt-0.5">{qa.desc}</p>
             </div>
           </Link>
         ))}
       </div>
 
+      {/* Drag & Drop Quick Upload + Recent Documents + Recent Conversations */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            void handleQuickUpload(e.dataTransfer.files);
+          }}
+          onClick={() => fileInputRef.current?.click()}
+          className={`glass-card rounded-2xl border-2 border-dashed p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-all min-h-[190px] ${
+            dragging ? 'accent-surface scale-[1.01]' : 'hover:border-white/25'
+          }`}
+        >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.doc,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp"
+            className="hidden"
+            onChange={(e) => handleQuickUpload(e.target.files)}
+          />
+          {uploading ? (
+            <Loader2 className="w-8 h-8 animate-spin mb-2" style={{ color: 'var(--accent-text)' }} />
+          ) : (
+            <UploadCloud className="w-8 h-8 mb-2" style={{ color: 'var(--accent-text)' }} />
+          )}
+          <p className="text-sm font-semibold">
+            {uploading ? 'Uploading document...' : 'Drop Study Material Here'}
+          </p>
+          <p className="text-xs opacity-65 mt-1 max-w-[210px]">
+            PDF, DOC, DOCX, TXT, CSV, or handwritten note images
+          </p>
+        </div>
+
+        <div className="glass-card rounded-2xl p-5 flex flex-col">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold">Recent Documents</h2>
+            <Link to="/documents" className="text-xs hover:underline" style={{ color: 'var(--accent-text)' }}>
+              View all
+            </Link>
+          </div>
+          {recentDocs.length === 0 ? (
+            <p className="text-xs opacity-60 py-8 text-center">No files uploaded yet.</p>
+          ) : (
+            <div className="space-y-2 flex-1">
+              {recentDocs.map((doc) => (
+                <Link
+                  key={doc.id}
+                  to="/studio"
+                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-colors ${
+                    isLight ? 'border-slate-200 hover:bg-slate-50' : 'border-white/5 hover:bg-white/5'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 truncate font-medium">
+                    <FileText className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                    <span className="truncate">{doc.original_filename}</span>
+                  </span>
+                  <span className="uppercase text-[10px] opacity-60 shrink-0">{doc.file_type}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="glass-card rounded-2xl p-5 flex flex-col">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold">Recent Conversations</h2>
+            <Link to="/tutor" className="text-xs hover:underline" style={{ color: 'var(--accent-text)' }}>
+              Open Chat
+            </Link>
+          </div>
+          {recentChats.length === 0 ? (
+            <p className="text-xs opacity-60 py-8 text-center">Start a chat with AI Tutor to see history here.</p>
+          ) : (
+            <div className="space-y-2 flex-1">
+              {recentChats.map((c) => (
+                <Link
+                  key={c.id}
+                  to={c.session_type === 'rag' ? '/pdf-chat' : '/tutor'}
+                  className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition-colors ${
+                    isLight ? 'border-slate-200 hover:bg-slate-50' : 'border-white/5 hover:bg-white/5'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 truncate font-medium">
+                    <MessageSquare className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--accent-text)' }} />
+                    <span className="truncate">{c.title}</span>
+                  </span>
+                  <span className="text-[10px] opacity-55 shrink-0">{c.messages.length} msgs</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Performance Chart + Recommendations */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-zinc-900/50 p-5">
+        <div className="lg:col-span-2 glass-card rounded-2xl p-5">
           <h2 className="text-base font-semibold mb-4">Quiz Score Trend</h2>
           {data && data.score_trend.length > 0 ? (
             <div className="h-64">
@@ -159,24 +316,24 @@ export function DashboardPage() {
                 <AreaChart data={data.score_trend}>
                   <defs>
                     <linearGradient id="scoreGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                      <stop offset="5%" stopColor={chartAccent} stopOpacity={0.32} />
+                      <stop offset="95%" stopColor={chartAccent} stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke={isLight ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.06)'} />
                   <XAxis dataKey="date" stroke="#71717a" fontSize={12} />
                   <YAxis domain={[0, 100]} stroke="#71717a" fontSize={12} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#18181b',
-                      borderColor: 'rgba(255,255,255,0.1)',
-                      borderRadius: '12px',
+                      backgroundColor: isLight ? '#ffffff' : '#12141f',
+                      borderColor: isLight ? '#e2e8f0' : 'rgba(255,255,255,0.12)',
+                      borderRadius: '10px',
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="score"
-                    stroke="#6366f1"
+                    stroke={chartAccent}
                     strokeWidth={2}
                     fillOpacity={1}
                     fill="url(#scoreGrad)"
@@ -192,18 +349,24 @@ export function DashboardPage() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-zinc-900/50 p-5 flex flex-col">
+        <div className="glass-card rounded-2xl p-5 flex flex-col">
           <h2 className="text-base font-semibold mb-3">Personalized Recommendations</h2>
           <ul className="space-y-3 text-sm flex-1">
             {(data?.recommendations || []).map((rec, i) => (
-              <li key={i} className="rounded-xl bg-white/5 border border-white/5 p-3 leading-relaxed">
+              <li
+                key={i}
+                className={`rounded-xl border p-3 leading-relaxed ${
+                  isLight ? 'bg-slate-50 border-slate-200' : 'bg-white/5 border-white/5'
+                }`}
+              >
                 {rec}
               </li>
             ))}
           </ul>
           <Link
             to="/analytics"
-            className="mt-4 text-xs font-medium text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+            className="mt-4 text-xs font-medium flex items-center gap-1 hover:underline"
+            style={{ color: 'var(--accent-text)' }}
           >
             View full ML analytics <ArrowUpRight className="w-3.5 h-3.5" />
           </Link>

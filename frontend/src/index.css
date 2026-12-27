@@ -1,90 +1,192 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  :root,
+  html[data-accent="indigo"] {
+    --accent-from: #6366f1;
+    --accent-to: #8b5cf6;
+    --accent-mid: #818cf8;
+    --accent-glow: rgba(99, 102, 241, 0.32);
+    --accent-soft: rgba(99, 102, 241, 0.12);
+    --accent-soft-2: rgba(139, 92, 246, 0.07);
+    --accent-border: rgba(129, 140, 248, 0.34);
+    --accent-text: #a5b4fc;
+  }
+
+  html[data-accent="ocean"] {
+    --accent-from: #0284c7;
+    --accent-to: #2563eb;
+    --accent-mid: #38bdf8;
+    --accent-glow: rgba(14, 165, 233, 0.32);
+    --accent-soft: rgba(14, 165, 233, 0.12);
+    --accent-soft-2: rgba(37, 99, 235, 0.07);
+    --accent-border: rgba(56, 189, 248, 0.34);
+    --accent-text: #7dd3fc;
+  }
+
+  html[data-accent="emerald"] {
+    --accent-from: #059669;
+    --accent-to: #0d9488;
+    --accent-mid: #34d399;
+    --accent-glow: rgba(16, 185, 129, 0.30);
+    --accent-soft: rgba(16, 185, 129, 0.12);
+    --accent-soft-2: rgba(13, 148, 136, 0.07);
+    --accent-border: rgba(52, 211, 153, 0.34);
+    --accent-text: #6ee7b7;
+  }
+
+  html[data-accent="rose"] {
+    --accent-from: #e11d48;
+    --accent-to: #db2777;
+    --accent-mid: #fb7185;
+    --accent-glow: rgba(244, 63, 94, 0.30);
+    --accent-soft: rgba(244, 63, 94, 0.12);
+    --accent-soft-2: rgba(236, 72, 153, 0.07);
+    --accent-border: rgba(251, 113, 133, 0.34);
+    --accent-text: #fda4af;
+  }
+
+  html[data-accent="amber"] {
+    --accent-from: #d97706;
+    --accent-to: #ea580c;
+    --accent-mid: #fbbf24;
+    --accent-glow: rgba(245, 158, 11, 0.30);
+    --accent-soft: rgba(245, 158, 11, 0.12);
+    --accent-soft-2: rgba(234, 88, 12, 0.07);
+    --accent-border: rgba(251, 191, 36, 0.34);
+    --accent-text: #fcd34d;
+  }
+
   :root {
-    --bg-primary: #07070c;
-    --bg-secondary: #0d0d14;
-    --bg-card: rgba(20, 20, 30, 0.65);
+    --bg-primary: #090a10;
+    --bg-secondary: #0f111a;
+    --bg-card: rgba(17, 19, 28, 0.84);
+    --bg-elevated: #161926;
     --border-subtle: rgba(255, 255, 255, 0.08);
-    --text-primary: #f4f4f5;
-    --text-secondary: #a1a1aa;
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text-primary: #f2f4f8;
+    --text-secondary: #9aa3b2;
   }
 
   html.light {
-    --bg-primary: #f4f6fb;
+    --bg-primary: #f7f8fc;
     --bg-secondary: #ffffff;
-    --bg-card: rgba(255, 255, 255, 0.85);
-    --border-subtle: rgba(15, 23, 42, 0.09);
+    --bg-card: rgba(255, 255, 255, 0.96);
+    --bg-elevated: #f1f4f9;
+    --border-subtle: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.14);
     --text-primary: #0f172a;
     --text-secondary: #475569;
   }
 
+  html.light[data-accent="indigo"] { --accent-text: #4338ca; }
+  html.light[data-accent="ocean"] { --accent-text: #0369a1; }
+  html.light[data-accent="emerald"] { --accent-text: #047857; }
+  html.light[data-accent="rose"] { --accent-text: #be123c; }
+  html.light[data-accent="amber"] { --accent-text: #b45309; }
+
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--bg-primary);
     background-image:
-      radial-gradient(ellipse 65% 45% at 12% -5%, rgba(99, 102, 241, 0.14), transparent 60%),
-      radial-gradient(ellipse 55% 40% at 88% 0%, rgba(139, 92, 246, 0.12), transparent 60%);
+      radial-gradient(ellipse 60% 42% at 12% -6%, var(--accent-soft), transparent 62%),
+      radial-gradient(ellipse 50% 36% at 88% -2%, var(--accent-soft-2), transparent 58%);
     background-attachment: fixed;
     color: var(--text-primary);
     overflow-x: hidden;
+    letter-spacing: 0.005em;
+    transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  html.light body {
-    background-image:
-      radial-gradient(ellipse 65% 45% at 12% -5%, rgba(99, 102, 241, 0.09), transparent 60%),
-      radial-gradient(ellipse 55% 40% at 88% 0%, rgba(139, 92, 246, 0.07), transparent 60%);
+  h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+    text-wrap: balance;
   }
 
-  h1, h2, h3 {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-  }
-
-  code, pre {
+  code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-mid);
+    outline-offset: 2px;
   }
 }
 
-/* Modern Glass & Gradient Utilities */
+/* Single-Elevation Surface System */
 .glass-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 html.light .glass-card {
-  box-shadow: 0 4px 24px -10px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .glass-card-hover {
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-card-hover:hover {
   transform: translateY(-2px);
-  border-color: rgba(99, 102, 241, 0.38);
-  box-shadow: 0 12px 30px -10px rgba(99, 102, 241, 0.22);
+  border-color: var(--accent-border);
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #818cf8 0%, #c084fc 50%, #38bdf8 100%);
+  background: linear-gradient(135deg, var(--accent-from) 0%, var(--accent-mid) 55%, var(--accent-to) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .glow-btn {
-  background: linear-gradient(135deg, #6366f1 0%, #7c3aed 100%);
-  box-shadow: 0 4px 18px -4px rgba(99, 102, 241, 0.55);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  background: linear-gradient(135deg, var(--accent-from) 0%, var(--accent-to) 100%);
+  box-shadow: 0 4px 16px -6px var(--accent-glow);
+  color: #ffffff;
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.16s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glow-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px -4px rgba(124, 58, 237, 0.65);
+  box-shadow: 0 8px 22px -6px var(--accent-glow);
   filter: brightness(1.06);
+}
+
+.glow-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.accent-active {
+  background: linear-gradient(90deg, var(--accent-soft) 0%, var(--accent-soft-2) 100%);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+}
+
+.accent-badge {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+}
+
+.accent-icon-bg {
+  background: linear-gradient(135deg, var(--accent-from) 0%, var(--accent-to) 100%);
+  box-shadow: 0 4px 12px -4px var(--accent-glow);
+}
+
+.accent-surface {
+  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--accent-soft-2) 100%);
+  border: 1px solid var(--accent-border);
 }
 
 @keyframes fadeSlideIn {
@@ -99,10 +201,18 @@ html.light .glass-card {
 }
 
 .animate-fade-in {
-  animation: fadeSlideIn 0.28s ease-out both;
+  animation: fadeSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Custom sleek scrollbar */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -111,11 +221,11 @@ html.light .glass-card {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.25);
+  background: rgba(148, 163, 184, 0.26);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.45);
+  background: rgba(148, 163, 184, 0.45);
 }
 
 /* 3D Flip Card Utilities */
@@ -131,3 +241,4 @@ html.light .glass-card {
 .rotate-y-180 {
   transform: rotateY(180deg);
 }
+

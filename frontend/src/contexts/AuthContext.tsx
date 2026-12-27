@@ -15,6 +15,8 @@ interface AuthContextValue {
     education_level?: string;
   }) => Promise<void>;
   logout: () => void;
+  deleteAccount: () => Promise<void>;
+  setSession: (accessToken: string, nextUser: User) => void;
   refreshUser: () => Promise<void>;
 }
 
@@ -46,10 +48,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser();
   }, []);
 
+  const setSession = (accessToken: string, nextUser: User) => {
+    localStorage.setItem('studymate_token', accessToken);
+    setUser(nextUser);
+  };
+
   const login = async (email: string, password: string) => {
     const res = await api.post<TokenResponse>('/auth/login', { email, password });
-    localStorage.setItem('studymate_token', res.access_token);
-    setUser(res.user);
+    setSession(res.access_token, res.user);
   };
 
   const register = async (payload: {
@@ -61,17 +67,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     education_level?: string;
   }) => {
     const res = await api.post<TokenResponse>('/auth/register', payload);
-    localStorage.setItem('studymate_token', res.access_token);
-    setUser(res.user);
+    setSession(res.access_token, res.user);
   };
 
   const logout = () => {
+    const token = localStorage.getItem('studymate_token');
+    if (token) {
+      api.post('/auth/logout', {}).catch(() => {
+        // best-effort logout audit log
+      });
+    }
+    localStorage.removeItem('studymate_token');
+    setUser(null);
+  };
+
+  const deleteAccount = async () => {
+    await api.delete('/auth/me');
     localStorage.removeItem('studymate_token');
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, deleteAccount, setSession, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

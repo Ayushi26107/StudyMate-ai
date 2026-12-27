@@ -12,7 +12,7 @@ interface InlineFileUploadProps {
 
 export function InlineFileUpload({
   onUploaded,
-  label = 'Upload File (PDF, DOCX, TXT, MD, CSV)',
+  label = 'Upload File (PDF, DOCX, TXT, Images)',
   compact = false,
 }: InlineFileUploadProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -28,7 +28,12 @@ export function InlineFileUpload({
     setUploading(true);
     try {
       const doc = await api.post<DocumentItem>('/documents/upload', formData);
-      showToast(`Uploaded "${doc.original_filename}" (${doc.chunk_count} chunks indexed).`, 'success');
+      showToast(
+        doc.is_multimodal
+          ? `Uploaded "${doc.original_filename}" (ready for multimodal vision & PDF reading).`
+          : `Uploaded "${doc.original_filename}" (${doc.chunk_count} chunks indexed).`,
+        'success'
+      );
       onUploaded(doc);
     } catch (err: any) {
       showToast(err?.message || 'File upload failed.', 'error');
@@ -53,7 +58,7 @@ export function InlineFileUpload({
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.docx,.txt,.md,.csv"
+        accept=".pdf,.doc,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp"
         disabled={uploading}
         onChange={handleFileChange}
         className="hidden"

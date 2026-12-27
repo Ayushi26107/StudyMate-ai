@@ -1,0 +1,8 @@
+{
+  "name": "StudyMate AI",
+  "description": "Intelligent Personal Learning Assistant — RAG PDF chat, AI tutor, adaptive quizzes, notes generator, ML analytics, study planner, flashcards, and downloadable study reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
